@@ -28,6 +28,8 @@ models:
 knowledge:
   cache:
     provider: redis
+  journal:
+    provider: postgres
 
   
 connections:

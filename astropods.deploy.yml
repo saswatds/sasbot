@@ -9,3 +9,5 @@ environments:
       default: claude-sonnet-4-6
     resources:
       agent: { sizing: auto }
+      knowledge:
+        journal: { sizing: fixed, cpu: 500m, memory: 1Gi, high_availability: true }
