@@ -1,20 +1,36 @@
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
-let pool: pg.Pool | null = null;
+export type Database = 'journal' | 'scratch';
 
-// No ssl option: node-postgres reads PGSSLMODE from the environment, and Node
-// trusts the CA in NODE_EXTRA_CA_CERTS. Astropods sets both for an HA entry.
-export function getPostgres(): pg.Pool {
+const pools = new Map<Database, pg.Pool>();
+
+export function postgresEnv(db: Database, suffix: string): string | undefined {
+  return process.env[`POSTGRES_${db.toUpperCase()}_${suffix}`];
+}
+
+// PGSSLMODE is set only when every postgres entry is HA, so each pool reads
+// its own entry's SSLMODE and SSLROOTCERT.
+function sslConfig(db: Database): pg.PoolConfig['ssl'] {
+  if (postgresEnv(db, 'SSLMODE') !== 'verify-full') return false;
+  const rootCert = postgresEnv(db, 'SSLROOTCERT');
+  return { rejectUnauthorized: true, ca: rootCert ? readFileSync(rootCert, 'utf8') : undefined };
+}
+
+export function getPostgres(db: Database = 'journal'): pg.Pool {
+  let pool = pools.get(db);
   if (!pool) {
     pool = new pg.Pool({
-      host: process.env.POSTGRES_HOST,
-      port: parseInt(process.env.POSTGRES_PORT || '5432', 10),
-      user: process.env.POSTGRES_USER,
-      password: process.env.POSTGRES_PASSWORD,
-      database: process.env.POSTGRES_DB,
+      host: postgresEnv(db, 'HOST'),
+      port: parseInt(postgresEnv(db, 'PORT') || '5432', 10),
+      user: postgresEnv(db, 'USER'),
+      password: postgresEnv(db, 'PASSWORD'),
+      database: postgresEnv(db, 'DB'),
+      ssl: sslConfig(db),
       max: 3,
       connectionTimeoutMillis: 5000,
     });
+    pools.set(db, pool);
   }
   return pool;
 }
@@ -22,7 +38,7 @@ export function getPostgres(): pg.Pool {
 let schemaReady: Promise<void> | null = null;
 
 export function ensureJournalSchema(): Promise<void> {
-  schemaReady ??= getPostgres()
+  schemaReady ??= getPostgres('journal')
     .query(
       `CREATE TABLE IF NOT EXISTS journal_entries (
         id BIGSERIAL PRIMARY KEY,

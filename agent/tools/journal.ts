@@ -1,6 +1,6 @@
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
-import { ensureJournalSchema, getPostgres } from '../lib/postgres';
+import { ensureJournalSchema, getPostgres, postgresEnv } from '../lib/postgres';
 
 export const addJournalEntry = createTool({
   id: 'add-journal-entry',
@@ -37,10 +37,13 @@ export const listJournalEntries = createTool({
 export const databaseStatus = createTool({
   id: 'database-status',
   description:
-    'Report how the journal database connection looks: TLS in use, TLS version, server version, the server address, and whether it reached the primary',
-  inputSchema: z.object({}),
-  execute: async () => {
-    const { rows } = await getPostgres().query(
+    'Report how a Postgres database connection looks: TLS in use, TLS version, server version, the server address, and whether it reached the primary. journal is the high availability database; scratch is a single instance',
+  inputSchema: z.object({
+    database: z.enum(['journal', 'scratch']).optional().describe('Which database to check; defaults to journal'),
+  }),
+  execute: async (input) => {
+    const db = input.database ?? 'journal';
+    const { rows } = await getPostgres(db).query(
       `SELECT s.ssl,
               s.version AS tls_version,
               current_setting('server_version') AS server_version,
@@ -51,9 +54,10 @@ export const databaseStatus = createTool({
        WHERE s.pid = pg_backend_pid()`,
     );
     return {
+      database: db,
       ...rows[0],
-      sslmode: process.env.PGSSLMODE ?? null,
-      host: process.env.POSTGRES_HOST ?? null,
+      sslmode: postgresEnv(db, 'SSLMODE') ?? null,
+      host: postgresEnv(db, 'HOST') ?? null,
     };
   },
 });

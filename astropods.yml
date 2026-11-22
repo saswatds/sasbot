@@ -30,6 +30,8 @@ knowledge:
     provider: redis
   journal:
     provider: postgres
+  scratch:
+    provider: postgres
 
   
 connections:
