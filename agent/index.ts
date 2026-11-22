@@ -26,6 +26,7 @@ import { githubNotifications, githubPrs, githubIssues, githubCreateIssue } from 
 import { currentDatetime } from './tools/datetime';
 import { roomInfo, roomTasks, readRoomDocument, uploadRoomDocument } from './tools/room';
 import { addJournalEntry, listJournalEntries, databaseStatus } from './tools/journal';
+import { initPostgres } from './lib/postgres';
 
 const memory = new Memory({
   storage: new LibSQLStore({
@@ -109,4 +110,5 @@ const agent = new Agent({
 
 serve(agent);
 serveFrontend();
+void initPostgres();
 

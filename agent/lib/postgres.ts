@@ -53,3 +53,22 @@ export function ensureJournalSchema(): Promise<void> {
     });
   return schemaReady;
 }
+
+export async function ensureScratchSchema(): Promise<void> {
+  await getPostgres('scratch').query(
+    `CREATE TABLE IF NOT EXISTS scratch_items (
+      id BIGSERIAL PRIMARY KEY,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+  );
+}
+
+export async function initPostgres(): Promise<void> {
+  const results = await Promise.allSettled([ensureJournalSchema(), ensureScratchSchema()]);
+  results.forEach((r, i) => {
+    const db = i === 0 ? 'journal' : 'scratch';
+    if (r.status === 'rejected') console.error(`postgres: create ${db} schema failed`, r.reason);
+    else console.log(`postgres: ${db} schema ready`);
+  });
+}
