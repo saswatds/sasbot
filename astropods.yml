@@ -56,29 +56,29 @@ sandbox:
 
 
 
-# ingestion:
-#   startup:
-#     container:
-#       build:
-#         context: .
-#         dockerfile: ingestion/startup/Dockerfile
-#     trigger:
-#       type: startup
-#   webhook:
-#     container:
-#       build:
-#         context: .
-#         dockerfile: ingestion/webhook/Dockerfile
-#       port: 3001
-#     trigger:
-#       type: webhook
-#   schedule:
-#     container:
-#       build:
-#         context: .
-#         dockerfile: ingestion/schedule/Dockerfile
-#     trigger:
-#       type: schedule
+ingestion:
+  schedule:
+    container:
+      build:
+        context: .
+        dockerfile: ingestion/schedule/Dockerfile
+    trigger:
+      type: schedule
+  # startup:
+  #   container:
+  #     build:
+  #       context: .
+  #       dockerfile: ingestion/startup/Dockerfile
+  #   trigger:
+  #     type: startup
+  # webhook:
+  #   container:
+  #     build:
+  #       context: .
+  #       dockerfile: ingestion/webhook/Dockerfile
+  #     port: 3001
+  #   trigger:
+  #     type: webhook
 
 dev:
   interfaces:

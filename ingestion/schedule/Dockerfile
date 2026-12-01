@@ -1,4 +1,3 @@
-# Schedule ingestion container — runs on cron / manual trigger
 FROM oven/bun:1.3.10 AS builder
 
 WORKDIR /app
@@ -14,6 +13,7 @@ WORKDIR /app
 
 COPY --from=builder --chown=bun:bun /app/node_modules ./node_modules
 COPY --from=builder --chown=bun:bun /app/ingestion/schedule ./ingestion/schedule
+COPY --from=builder --chown=bun:bun /app/agent/lib/postgres.ts ./agent/lib/postgres.ts
 COPY --from=builder --chown=bun:bun /app/package.json ./
 
 USER bun

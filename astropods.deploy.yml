@@ -11,3 +11,8 @@ environments:
       agent: { sizing: auto }
       knowledge:
         journal: { sizing: fixed, cpu: 500m, memory: 1Gi, high_availability: true }
+    ingestion:
+      schedule:
+        schedule: "0 * * * *"
+        overlap: skip
+        timeout: 10m
